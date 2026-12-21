@@ -1,12 +1,14 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>💌 private letters</title>
+<title>💌 Private Letters</title>
 
 <style>
+
 * {
     box-sizing: border-box;
 }
@@ -15,13 +17,18 @@ body {
     margin: 0;
     min-height: 100vh;
     font-family: "Times New Roman", Times, serif;
-    background: linear-gradient(135deg, #ffe4ef, #ffc8df, #ffb6d2);
+    background: linear-gradient(
+        135deg,
+        #ffe4ef,
+        #ffc8df,
+        #ffb6d2
+    );
     color: #713c55;
 }
 
 .container {
     max-width: 850px;
-    margin: 50px auto;
+    margin: 40px auto;
     padding: 20px;
 }
 
@@ -38,10 +45,14 @@ h1 {
 }
 
 .box {
-    background: rgba(255, 255, 255, 0.88);
+    background: rgba(255,255,255,0.9);
     padding: 30px;
     border-radius: 25px;
-    box-shadow: 0 10px 30px rgba(200, 70, 130, 0.2);
+    box-shadow: 0 10px 30px rgba(200,70,130,0.2);
+}
+
+h2 {
+    color: #b54479;
 }
 
 input {
@@ -50,7 +61,7 @@ input {
     margin: 10px 0;
     border: 1px solid #e9a8c6;
     border-radius: 12px;
-    font-family: "Times New Roman";
+    font-family: "Times New Roman", serif;
     font-size: 18px;
 }
 
@@ -60,7 +71,7 @@ button {
     border: none;
     padding: 12px 20px;
     border-radius: 25px;
-    font-family: "Times New Roman";
+    font-family: "Times New Roman", serif;
     font-size: 18px;
     cursor: pointer;
     margin: 5px;
@@ -68,6 +79,11 @@ button {
 
 button:hover {
     background: #c94b83;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: wait;
 }
 
 .letter {
@@ -80,4 +96,580 @@ button:hover {
 }
 
 .letter h3 {
-    color: #a943
+    color: #a94374;
+}
+
+#app {
+    display: none;
+}
+
+#login {
+    display: block;
+}
+
+#message {
+    color: #a94374;
+    margin-top: 15px;
+    overflow-wrap: anywhere;
+}
+
+footer {
+    text-align: center;
+    margin-top: 30px;
+    color: #995a78;
+}
+
+@media(max-width:600px) {
+
+    .container {
+        margin: 15px auto;
+        padding: 12px;
+    }
+
+    h1 {
+        font-size: 32px;
+    }
+
+    .box {
+        padding: 20px;
+    }
+
+    button {
+        font-size: 16px;
+    }
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>💌 Private Letters 💌</h1>
+
+    <p class="subtitle">
+        a little place for all the words i want to keep. 🌷
+    </p>
+
+    <div class="box">
+
+        <!-- ĐĂNG NHẬP -->
+
+        <div id="login">
+
+            <h2>🔐 Welcome back!</h2>
+
+            <p>Enter your password to open your letters ♡</p>
+
+            <input
+                type="email"
+                id="email"
+                placeholder="Email"
+                autocomplete="username"
+            >
+
+            <input
+                type="password"
+                id="password"
+                placeholder="Password"
+                autocomplete="current-password"
+            >
+
+            <button id="loginButton" onclick="login()">
+                💗 Open my letters
+            </button>
+
+        </div>
+
+
+        <!-- HỘP THƯ -->
+
+        <div id="app">
+
+            <h2>🌸 My little letters</h2>
+
+            <button onclick="logout()">
+                🚪 Log out
+            </button>
+
+            <hr>
+
+            <h3>💌 Add a new letter</h3>
+
+            <input
+                type="file"
+                id="pdfFile"
+                accept=".pdf,application/pdf"
+                multiple
+            >
+
+            <button id="uploadButton" onclick="uploadPDF()">
+                💗 Save letter
+            </button>
+
+            <h3>🔎 Find a letter</h3>
+
+            <input
+                type="search"
+                id="search"
+                placeholder="Search your letters..."
+                oninput="renderLetters()"
+            >
+
+            <h3>📖 My collection</h3>
+
+            <div id="letters"></div>
+
+        </div>
+
+        <p id="message" role="status" aria-live="polite"></p>
+
+    </div>
+
+    <footer>
+        Made with love ♡
+    </footer>
+
+</div>
+
+
+<!-- THƯ VIỆN SUPABASE -->
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+
+<script>
+
+// THÔNG TIN SUPABASE
+
+const SUPABASE_URL =
+    "https://qbvuwhwbxynqjytpirof.supabase.co";
+
+const SUPABASE_KEY =
+    "sb_publishable_lMqLCAyLBAF_FIL-XS9NLw_USUBy_Jd";
+
+const BUCKET = "private-letter";
+
+let db = null;
+let letters = [];
+
+
+// THÔNG BÁO
+
+function showMessage(text) {
+    document.getElementById("message").textContent = text;
+}
+
+
+// HIỆN ĐĂNG NHẬP
+
+function showLogin() {
+    document.getElementById("login").style.display = "block";
+    document.getElementById("app").style.display = "none";
+}
+
+
+// HIỆN HỘP THƯ
+
+function showApp() {
+    document.getElementById("login").style.display = "none";
+    document.getElementById("app").style.display = "block";
+
+    loadLetters();
+}
+
+
+// KHỞI ĐỘNG
+
+async function startWebsite() {
+
+    if (!window.supabase) {
+        showMessage(
+            "Không tải được Supabase. Hãy kiểm tra Internet rồi tải lại trang."
+        );
+        return;
+    }
+
+    try {
+
+        db = window.supabase.createClient(
+            SUPABASE_URL,
+            SUPABASE_KEY
+        );
+
+        const { data, error } = await db.auth.getSession();
+
+        if (error) {
+            showMessage(error.message);
+            showLogin();
+            return;
+        }
+
+        if (data.session) {
+            showApp();
+        } else {
+            showLogin();
+        }
+
+    } catch (error) {
+        showMessage("Lỗi kết nối: " + error.message);
+    }
+}
+
+
+// ĐĂNG NHẬP
+
+async function login() {
+
+    if (!db) {
+        showMessage("Chưa kết nối được Supabase.");
+        return;
+    }
+
+    const email = document.getElementById("email").value.trim();
+
+    const password = document.getElementById("password").value;
+
+    if (!email || !password) {
+        showMessage("Please enter your email and password 💗");
+        return;
+    }
+
+    const button = document.getElementById("loginButton");
+
+    button.disabled = true;
+
+    showMessage("Đang đăng nhập...");
+
+    try {
+
+        const { error } = await db.auth.signInWithPassword({
+            email: email,
+            password: password
+        });
+
+        if (error) {
+            showMessage("Đăng nhập thất bại: " + error.message);
+            return;
+        }
+
+        document.getElementById("password").value = "";
+
+        showMessage("Welcome home ♡");
+
+        showApp();
+
+    } catch (error) {
+        showMessage("Lỗi: " + error.message);
+    } finally {
+        button.disabled = false;
+    }
+}
+
+
+// ĐĂNG XUẤT
+
+async function logout() {
+
+    if (!db) return;
+
+    const { error } = await db.auth.signOut();
+
+    if (error) {
+        showMessage(error.message);
+        return;
+    }
+
+    letters = [];
+
+    document.getElementById("letters").innerHTML = "";
+
+    showLogin();
+
+    showMessage("See you again ♡");
+}
+
+
+// TẢI PDF LÊN
+
+async function uploadPDF() {
+
+    if (!db) return;
+
+    const input = document.getElementById("pdfFile");
+
+    const files = Array.from(input.files);
+
+    if (files.length === 0) {
+        showMessage("Choose a letter first 💌");
+        return;
+    }
+
+    const button = document.getElementById("uploadButton");
+
+    button.disabled = true;
+
+    let uploaded = 0;
+
+    try {
+
+        for (const file of files) {
+
+            if (
+                file.type !== "application/pdf" &&
+                !file.name.toLowerCase().endsWith(".pdf")
+            ) {
+                showMessage("Only PDF files are allowed.");
+                continue;
+            }
+
+            if (file.size > 50 * 1024 * 1024) {
+                showMessage("File vượt quá 50 MB: " + file.name);
+                continue;
+            }
+
+            showMessage("Saving " + file.name + "...");
+
+            const safeName = file.name.replace(
+                /[^a-zA-Z0-9._-]/g,
+                "_"
+            );
+
+            const filePath =
+                Date.now() + "_" +
+                crypto.randomUUID() + "_" +
+                safeName;
+
+            const { error } = await db.storage
+                .from(BUCKET)
+                .upload(filePath, file, {
+                    contentType: "application/pdf",
+                    upsert: false
+                });
+
+            if (error) {
+                showMessage("Upload failed: " + error.message);
+                return;
+            }
+
+            uploaded++;
+        }
+
+        input.value = "";
+
+        await loadLetters();
+
+        showMessage(
+            "Saved " + uploaded + " letter(s) successfully! 💗"
+        );
+
+    } catch (error) {
+        showMessage("Lỗi: " + error.message);
+    } finally {
+        button.disabled = false;
+    }
+}
+
+
+// LẤY DANH SÁCH THƯ
+
+async function loadLetters() {
+
+    if (!db) return;
+
+    showMessage("Loading letters...");
+
+    const { data, error } = await db.storage
+        .from(BUCKET)
+        .list("", {
+            limit: 1000,
+            sortBy: {
+                column: "created_at",
+                order: "desc"
+            }
+        });
+
+    if (error) {
+        showMessage("Cannot load letters: " + error.message);
+        return;
+    }
+
+    letters = (data || []).filter(file => file.id);
+
+    renderLetters();
+
+    showMessage("");
+}
+
+
+// HIỂN THỊ DANH SÁCH
+
+function renderLetters() {
+
+    const container = document.getElementById("letters");
+
+    const keyword = document.getElementById("search")
+        .value.toLowerCase();
+
+    container.replaceChildren();
+
+    const filtered = letters.filter(file =>
+        file.name.toLowerCase().includes(keyword)
+    );
+
+    if (filtered.length === 0) {
+        container.textContent = "No letters here yet 🌷";
+        return;
+    }
+
+    filtered.forEach(file => {
+
+        const card = document.createElement("div");
+
+        card.className = "letter";
+
+        const title = document.createElement("h3");
+
+        title.textContent = "💌 " + file.name;
+
+        const readButton = document.createElement("button");
+
+        readButton.textContent = "📖 Read";
+
+        readButton.onclick = () => readPDF(file.name);
+
+        const downloadButton = document.createElement("button");
+
+        downloadButton.textContent = "⬇ Download";
+
+        downloadButton.onclick = () => downloadPDF(file.name);
+
+        const deleteButton = document.createElement("button");
+
+        deleteButton.textContent = "🗑 Delete";
+
+        deleteButton.onclick = () => deletePDF(file.name);
+
+        card.append(
+            title,
+            readButton,
+            downloadButton,
+            deleteButton
+        );
+
+        container.appendChild(card);
+    });
+}
+
+
+// LẤY FILE PDF
+
+async function getPDF(path) {
+
+    const { data, error } = await db.storage
+        .from(BUCKET)
+        .download(path);
+
+    if (error) {
+        showMessage("Cannot open letter: " + error.message);
+        return null;
+    }
+
+    return data;
+}
+
+
+// ĐỌC THƯ
+
+async function readPDF(path) {
+
+    const newTab = window.open("", "_blank");
+
+    const file = await getPDF(path);
+
+    if (!file) {
+        if (newTab) newTab.close();
+        return;
+    }
+
+    const url = URL.createObjectURL(file);
+
+    if (newTab) {
+        newTab.location.href = url;
+    } else {
+        showMessage(
+            "Trình duyệt chặn tab mới. Hãy dùng nút Download."
+        );
+    }
+
+    setTimeout(() => {
+        URL.revokeObjectURL(url);
+    }, 120000);
+}
+
+
+// TẢI THƯ VỀ
+
+async function downloadPDF(path) {
+
+    const file = await getPDF(path);
+
+    if (!file) return;
+
+    const url = URL.createObjectURL(file);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+
+    link.download = path.replace(
+        /^\d+_[0-9a-f-]{36}_/,
+        ""
+    );
+
+    document.body.appendChild(link);
+
+    link.click();
+
+    link.remove();
+
+    setTimeout(() => {
+        URL.revokeObjectURL(url);
+    }, 120000);
+}
+
+
+// XÓA THƯ
+
+async function deletePDF(path) {
+
+    const confirmed = confirm(
+        "Are you sure you want to delete this letter? 💌"
+    );
+
+    if (!confirmed) return;
+
+    const { error } = await db.storage
+        .from(BUCKET)
+        .remove([path]);
+
+    if (error) {
+        showMessage("Delete failed: " + error.message);
+        return;
+    }
+
+    await loadLetters();
+
+    showMessage("Letter deleted 🌷");
+}
+
+
+// CHẠY WEBSITE
+
+startWebsite();
+
+</script>
+
+</body>
+</html>
